@@ -30,7 +30,10 @@ outputs/
 /flow/
 /cfg_flow/
 *.pt
+*.safetensors
 *.log
 
 # Resultados oficiais compartilhados com o grupo (checkpoint + latentes)
 !results/**/*.pt
+# Checkpoints finais (baixados pelo notebook quando TRAIN_* = False)
+!notebooks/*.safetensors
