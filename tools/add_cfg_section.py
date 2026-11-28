@@ -7,6 +7,8 @@ Alvo: notebooks/final_task_refactored.ipynb. O script:
   - insere as células de tools/cfg_cells.py como Seção 9, antes de "Try it yourself";
   - renumera "Try it yourself" (10) e "Summary of findings" (11), e atualiza índice, overview e resumo.
 É idempotente: rodar de novo substitui a Seção 9 pela versão atual de tools/cfg_cells.py.
+Atenção: as células da Seção 9 são inseridas sem saídas; rode a seção de novo no Colab depois.
+tools/cfg_cells.py deve ficar igual às células do notebook (o notebook é a versão de referência).
 """
 import json
 import os
@@ -72,22 +74,24 @@ edit(toc, "9. **Interactive demo**\n10. **Summary of findings**",
      "10. **Interactive demo**\n11. **Summary of findings**")
 
 # setup: pasta e chave do bônus
-setup = find(lambda c: c["cell_type"] == "code" and "TRAIN_FLOW = True" in text(c))
+setup = find(lambda c: c["cell_type"] == "code" and "TRAIN_FLOW =" in text(c))
 edit(setup, 'FLOW_DIR = os.path.join(BASE_DIR, "flow")     # rectified flow\n',
      'FLOW_DIR = os.path.join(BASE_DIR, "flow")     # rectified flow\n'
      'CFG_DIR = os.path.join(BASE_DIR, "cfg_flow")  # bonus: class-conditional flow + CFG (Section 9)\n')
 edit(setup, "for d in (VAE_DIR, CVAE_DIR, FLOW_DIR):", "for d in (VAE_DIR, CVAE_DIR, FLOW_DIR, CFG_DIR):")
-edit(setup, "TRAIN_FLOW = True\n", "TRAIN_FLOW = True\nTRAIN_CFG_FLOW = True\n")
+if "TRAIN_CFG_FLOW =" not in text(cells[setup]):
+    edit(setup, "TRAIN_FLOW = False\n", "TRAIN_FLOW = False\nTRAIN_CFG_FLOW = False\n")
 
 # renumera as seções finais
-demo = find(lambda c: "Try it yourself" in text(c) and text(c).lstrip("-\n ").startswith("# "))
+demo = find(lambda c: "Try it yourself" in text(c) and text(c).lstrip("-\n ").startswith("# ")
+            and MARK not in text(c) and "9.5" not in text(c))
 edit(demo, "# 9. Try it yourself", "# 10. Try it yourself")
 summ = find(lambda c: "Summary of findings" in text(c) and c["cell_type"] == "markdown" and "# 1" in text(c)
             and not text(c).startswith("### Table"))
 edit(summ, "# 10. Summary of findings", "# 11. Summary of findings")
 edit(summ, "\n\n**Possible extensions:**",
      "\n6. **Classifier-Free Guidance moves class control into the flow** (bonus). On the *unconditional* VAE latents, "
-     "$\\Phi(z, t, c)$ with label dropout reaches **96.6%** class accuracy at $w = 3$ (chance-level at $w = 0$, 87.8% at "
+     "$\\Phi(z, t, c)$ with label dropout reaches **96.6%** class accuracy at $w = 3$ (chance-level at $w = 0$, 87.1% at "
      "$w = 1$), measured by a CNN trained on real EMNIST; larger $w$ trades diversity for fidelity (Section 9)."
      "\n\n**Possible extensions:**")
 edit(summ, "a class-conditional flow (with classifier-free guidance); quantitative sample metrics (e.g. accuracy of a "

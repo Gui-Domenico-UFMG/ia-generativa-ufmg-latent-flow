@@ -164,7 +164,7 @@ class CFGRectifiedFlow(nn.Module):
     ("markdown", r"""## 9.2 Training
 AdamW + cosine schedule, gradient clipping, and an **EMA** copy of the weights (decay 0.999), which is used for sampling.
 The latents are standardized per dimension, and `sample()` undoes this before decoding.
-> With `TRAIN_CFG_FLOW = False` (Section 0), the cell below loads `cfg_flow.pt` from `CFG_DIR` instead of training."""),
+> With `TRAIN_CFG_FLOW = False` (Section 0), the cell below loads `cfg_flow.safetensors` (from `BASE_DIR`, or else `CFG_DIR`) instead of training."""),
 
     ("code", r"""import copy
 import time
@@ -214,16 +214,16 @@ def train_cfg_flow(flow, train_loader, test_loader, epochs=100, lr=1e-3, p_uncon
 
 
 def save_cfg_flow(flow, path, config, history):
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"state_dict": flow.state_dict(), "config": config, "history": history}, path)
+    # weights (incl. the latent normalization buffers) as .safetensors; config and history in the metadata
+    save_model(flow.state_dict(), path, {"config": config, "history": history})
 
 
 def load_cfg_flow(path, device="cpu"):
-    ckpt = torch.load(path, map_location=device, weights_only=False)
+    state_dict, ckpt = load_model_file(path, device)   # .safetensors or legacy .pt
     cfg = ckpt["config"]
     net = ConditionalVelocityNet(**cfg)
     flow = CFGRectifiedFlow(net, torch.zeros(cfg["latent_dim"]), torch.ones(cfg["latent_dim"]))
-    flow.load_state_dict(ckpt["state_dict"])
+    flow.load_state_dict(state_dict)
     return flow.to(device).eval(), ckpt"""),
 
     ("code", r"""# CFG FLOW PARAMETERS
@@ -235,7 +235,9 @@ p_uncond = 0.15
 torch.manual_seed(42)
 
 # Unconditional VAE (Section 4) as decoder + its latents as training data
-vae = load_vae(f"{VAE_DIR}/vae.pt", device=device)
+# (a VAE trained in this session is in VAE_DIR; otherwise look in BASE_DIR first, then VAE_DIR)
+vae_path = os.path.join(VAE_DIR, "vae.safetensors") if TRAIN_VAE else find_checkpoint("vae", VAE_DIR)
+vae = load_vae(vae_path, device=device)
 vae_latents = torch.load(f"{VAE_DIR}/latents.pt", map_location="cpu", weights_only=False)
 cfg_train_loader, cfg_test_loader = get_latent_dataloaders(f"{VAE_DIR}/latents.pt", batch_size=cfg_batch_size)
 
@@ -245,11 +247,12 @@ if TRAIN_CFG_FLOW:
     print(f"Phi(z, t, c): {sum(p.numel() for p in cfg_flow.parameters()) / 1e6:.2f}M parameters")
     cfg_flow, cfg_history = train_cfg_flow(cfg_flow, cfg_train_loader, cfg_test_loader, epochs=cfg_epochs,
                                            lr=cfg_lr, p_uncond=p_uncond, device=device)
-    save_cfg_flow(cfg_flow, f"{CFG_DIR}/cfg_flow.pt", cfg_config, cfg_history)
+    save_cfg_flow(cfg_flow, f"{CFG_DIR}/cfg_flow.safetensors", cfg_config, cfg_history)
 else:
-    cfg_flow, _ckpt = load_cfg_flow(f"{CFG_DIR}/cfg_flow.pt", device=device)
+    cfg_path = find_checkpoint("cfg_flow", CFG_DIR)   # BASE_DIR first, then CFG_DIR
+    cfg_flow, _ckpt = load_cfg_flow(cfg_path, device=device)
     cfg_history = _ckpt["history"]
-    print(f"Loaded {CFG_DIR}/cfg_flow.pt")"""),
+    print(f"Loaded {cfg_path}")"""),
 
     ("code", r"""fig, ax = plt.subplots(figsize=(6, 3.5))
 ax.plot(cfg_history["train_loss"], label="train")
@@ -427,20 +430,20 @@ ax1.legend(h1 + h2, l1 + l2, loc="center right", fontsize=8)
 ax1.set_title("CFG: fidelity vs. diversity")
 _finish(fig, f"{CFG_DIR}/cfg_accuracy_vs_w.png", show=True)"""),
 
-    ("markdown", r"""**Results from our run** (full *Run all* on a Colab T4: VAE of Section 4 with 200 epochs, CFG flow with 100 epochs, 100 samples per class; classifier: 90.4% on real test images):
+    ("markdown", r"""**Results from our run** (full *Run all* on a Colab T4: VAE of Section 4 with 200 epochs, CFG flow with 100 epochs, 100 samples per class; classifier: 90.3% on real test images):
 
 | Sampler | Steps | $w$ | Class accuracy | Confidence | Diversity |
 |---|---|---|---|---|---|
-| Heun | 25 | 0 (unconditional) | 2.7% (chance = 2.8%) | 0.03 | 0.214 |
-| Heun | 25 | 1 (plain conditional) | 87.8% | 0.84 | 0.175 |
-| Heun | 25 | 2 | 95.6% | 0.93 | 0.171 |
-| Heun | 25 | **3** | **96.6%** | 0.94 | 0.173 |
-| Heun | 25 | 5 | 97.6% | 0.94 | 0.180 |
-| Euler | 10 | 3 | 96.9% | 0.95 | 0.159 |
-| Euler | 50 | 3 | 96.7% | 0.94 | 0.170 |
-| Heun | 5 | 3 | 96.6% | 0.94 | 0.170 |
+| Heun | 25 | 0 (unconditional) | 2.9% (chance = 2.8%) | 0.03 | 0.214 |
+| Heun | 25 | 1 (plain conditional) | 87.1% | 0.84 | 0.175 |
+| Heun | 25 | 2 | 95.5% | 0.93 | 0.172 |
+| Heun | 25 | **3** | **96.6%** | 0.94 | 0.175 |
+| Heun | 25 | 5 | 97.7% | 0.95 | 0.182 |
+| Euler | 10 | 3 | 96.6% | 0.95 | 0.162 |
+| Euler | 50 | 3 | 96.7% | 0.94 | 0.172 |
+| Heun | 5 | 3 | 96.4% | 0.94 | 0.173 |
 
-- **CFG works:** with $w=0$ the label is ignored (chance-level accuracy). $w=1$ already reaches 88%, and $w \ge 2$ reaches about 96–98%, above the classifier's accuracy on *real* images, because guidance produces more class-typical characters.
+- **CFG works:** with $w=0$ the label is ignored (chance-level accuracy). $w=1$ already reaches 87%, and $w \ge 2$ reaches about 96–98%, above the classifier's accuracy on *real* images, because guidance produces more class-typical characters.
 - **Trade-off:** larger $w$ trades diversity for fidelity; $w \approx 2$–$3$ is a good balance.
 - **Few steps suffice:** the rectified paths are nearly straight, so 5 Heun steps or 10 Euler steps match 50 steps."""),
 

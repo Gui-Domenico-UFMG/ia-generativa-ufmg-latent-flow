@@ -48,7 +48,8 @@ Coloque seu nome ao pegar uma tarefa; remova quando terminar (e registre no Regi
 | CVAE (VAE condicional) | João Paulo | ✅ concluído |
 | Flow Φ(z, t) + sampler Euler/Heun | João Paulo | ✅ concluído (`notebooks/final_task_refactored.ipynb`) |
 | (Bônus) Φ(z, t, c) + CFG | Guilherme | ✅ concluído (Seção 9, `results/cfg_flow/`) |
-| Rodar *Executar tudo* no Colab (GPU) e salvar com saídas | Guilherme | ✅ concluído (commit `4da71ab`); falta rodar de novo a Seção 7.5 para o gráfico de loss do Flow |
+| Rodar *Executar tudo* no Colab (GPU) e salvar com saídas | Guilherme / João Paulo | ✅ concluído (commit `304007e`, com o gráfico de loss do Flow e a Seção 8 com semente) |
+| Checkpoints em safetensors + carregar sem treinar | João Paulo / Guilherme | ✅ concluído (`notebooks/*.safetensors`, download automático no Colab) |
 | Slides em PDF (15 min) — meta 28/11 | Guilherme | ✅ concluído (`slides/`, 24 slides) |
 | Envio do e-mail (até 30/11 23:59) | | ⬜ a fazer |
 | Apresentação (01/12, 15 min) | Grupo 4 | ⬜ a fazer |
@@ -58,6 +59,27 @@ Status: ⬜ a fazer · 🟨 em andamento · ✅ concluído
 ---
 
 ## Registro
+
+### 2026-11-28 — Guilherme
+- **Tarefa:** `[notebook]` `[docs]` Ajustes depois da migração para safetensors
+- **O que foi feito:**
+  - Seção 0.1: `find_checkpoint` baixa o checkpoint de `notebooks/<nome>.safetensors` no GitHub quando ele não existe no disco. Sem isso, *Executar tudo* num Colab novo parava com `FileNotFoundError`, porque o Colab abre só o notebook, sem os arquivos do repositório, e agora `TRAIN_* = False` é o padrão. A varredura de β (`search_base=False`) não baixa nada.
+  - Seção 9.4 e resumo (Seção 11): tabela do CFG atualizada com as saídas da rodada salva (juiz 90,3%; *w* = 1 → 87,1%; *w* = 3 → 96,6%).
+  - `tools/cfg_cells.py` sincronizado com a Seção 9 do notebook (safetensors, `find_checkpoint`, números novos) e `tools/add_cfg_section.py` ajustado para os novos padrões da Seção 0. Rodar o script não muda mais nenhuma célula, só limpa as saídas da Seção 9.
+  - `requirements.txt` com `safetensors`; `.gitignore` ignora `*.safetensors` gerados no treino, menos os de `notebooks/`.
+  - README: como rodar (flags novas e download automático), tabela do CFG e estrutura do repositório.
+- **Arquivos / links:** `notebooks/final_task_refactored.ipynb`, `tools/`, `requirements.txt`, `.gitignore`, `README.md`
+- **Próximos passos / pendências:** conferir se os números dos slides batem com a tabela nova (as diferenças são de até 0,7 ponto); enviar o e-mail até 30/11.
+
+### 2026-11-27 — João Paulo
+- **Tarefa:** `[notebook]` Checkpoints em safetensors + modo "só carregar"
+- **O que foi feito:**
+  - Seção 0.1 nova com `save_model`, `load_model_file` e `find_checkpoint`. Os pesos são salvos em `.safetensors`, e config, época, métricas e histórico de loss vão nos metadados. Os `.pt` antigos ainda carregam. Cada checkpoint é procurado primeiro em `BASE_DIR` e depois na pasta do modelo.
+  - Seção 0: `TRAIN_*` = `False` por padrão; `RUN_BETA_ANALYSIS = False` pula a Seção 5 (as figuras da rodada ficam embutidas no texto); `SAVE_FIGURES = False` não grava PNG.
+  - Checkpoints finais em `notebooks/`: `vae.safetensors` (melhor época 193), `cvae.safetensors` (melhor época 190), `flow_model.safetensors` e `cfg_flow.safetensors`. Notebook salvo com todas as saídas.
+  - Seção 8 com `seed=32`; título da Seção 10 virou "Try it yourself (CVAE)".
+- **Arquivos / links:** `notebooks/final_task_refactored.ipynb`, `notebooks/*.safetensors`
+- **Observação:** registrado por Guilherme a partir dos commits `304007e` e `3f4f956`.
 
 ### 2026-11-26 — Guilherme
 - **Tarefa:** `[notebook]` `[docs]` Revisão final antes da entrega

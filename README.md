@@ -41,20 +41,20 @@ x ──► Encoder ──► μ_E(x) = z(1) ─┐            z(0) ~ N(0, I)
 
 ## Resultados
 
-**Bônus: flow condicional + CFG.** Números da execução completa do notebook (*Executar tudo* no Colab com T4): Φ(z, t, c) com 0,97M parâmetros, 100 épocas nos latentes do VAE de 200 épocas da Seção 4. Um CNN treinado no EMNIST real (acurácia de **90,4%** no teste real) classifica 3.600 amostras geradas (100 por classe):
+**Bônus: flow condicional + CFG.** Números da versão do notebook salva no repositório, com os checkpoints de `notebooks/*.safetensors`: Φ(z, t, c) com 0,97M parâmetros, 100 épocas nos latentes do VAE de 200 épocas da Seção 4. Um CNN treinado no EMNIST real (acurácia de **90,3%** no teste real) classifica 3.600 amostras geradas (100 por classe):
 
 | Sampler | Passos | *w* | Acurácia de classe | Confiança | Diversidade |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Heun | 25 | 0 (incondicional) | 2,7% (acaso = 2,8%) | 0,03 | 0,214 |
-| Heun | 25 | 1 (condicional puro) | 87,8% | 0,84 | 0,175 |
-| Heun | 25 | 2 | 95,6% | 0,93 | 0,171 |
-| Heun | 25 | **3** | **96,6%** | 0,94 | 0,173 |
-| Heun | 25 | 5 | 97,6% | 0,94 | 0,180 |
-| Euler | 10 | 3 | 96,9% | 0,95 | 0,159 |
-| Euler | 50 | 3 | 96,7% | 0,94 | 0,170 |
-| Heun | 5 | 3 | 96,6% | 0,94 | 0,170 |
+| Heun | 25 | 0 (incondicional) | 2,9% (acaso = 2,8%) | 0,03 | 0,214 |
+| Heun | 25 | 1 (condicional puro) | 87,1% | 0,84 | 0,175 |
+| Heun | 25 | 2 | 95,5% | 0,93 | 0,172 |
+| Heun | 25 | **3** | **96,6%** | 0,94 | 0,175 |
+| Heun | 25 | 5 | 97,7% | 0,95 | 0,182 |
+| Euler | 10 | 3 | 96,6% | 0,95 | 0,162 |
+| Euler | 50 | 3 | 96,7% | 0,94 | 0,172 |
+| Heun | 5 | 3 | 96,4% | 0,94 | 0,173 |
 
-- **O CFG funciona:** com *w* = 0 a classe é ignorada (acurácia no nível do acaso). Com *w* = 1 já acerta 88%, e com *w* ≥ 2 fica entre 96% e 98%, acima até das imagens reais, porque o guidance gera versões mais "típicas" de cada caractere.
+- **O CFG funciona:** com *w* = 0 a classe é ignorada (acurácia no nível do acaso). Com *w* = 1 já acerta 87%, e com *w* ≥ 2 fica entre 96% e 98%, acima até das imagens reais, porque o guidance gera versões mais "típicas" de cada caractere.
 - **Custo:** *w* maior troca diversidade por fidelidade. O ponto de equilíbrio fica em *w* ≈ 2–3.
 - **Sampler:** como o caminho do Rectified Flow é quase reto, 5 passos de Heun ou 10 de Euler já bastam.
 - **Reprodutibilidade:** o classificador "juiz" é treinado com semente fixa, então os números se repetem na mesma máquina (GPU e CPU dão diferenças de ~1 ponto). As figuras de `results/cfg_flow/` vêm de uma rodada anterior em CPU, com o VAE de 20 épocas de `results/base_vae/`.
@@ -74,7 +74,13 @@ Sem o Flow, as amostras de $\mathcal N(0, I)$ saem misturadas ou borradas, porqu
 ## Como rodar
 
 1. Clique no badge **Open in Colab** e selecione *Ambiente de execução → Alterar tipo → GPU T4*.
-2. Rode *Ambiente de execução → Executar tudo*. Na Seção 0, `USE_GOOGLE_DRIVE = True` guarda os modelos no Drive, e as chaves `TRAIN_*` = `False` carregam modelos já treinados em vez de treinar de novo. O EMNIST é baixado automaticamente, com um espelho no GitHub caso o NIST esteja fora do ar.
+2. Rode *Ambiente de execução → Executar tudo*. Por padrão nada é treinado: com as chaves `TRAIN_*` = `False` (Seção 0), o notebook carrega os modelos prontos (`vae`, `cvae`, `flow_model`, `cfg_flow` em `.safetensors`). Ele procura cada checkpoint em `BASE_DIR` e depois na pasta do modelo; se não achar (por exemplo, num Colab novo), baixa de [`notebooks/`](notebooks/) neste repositório. Outras opções da Seção 0:
+   - `TRAIN_* = True` treina o modelo na sessão (VAE e CVAE levam cerca de 200 épocas cada) e salva em `outputs/`, `cvae/`, `flow/` ou `cfg_flow/`.
+   - `RUN_BETA_ANALYSIS = False` (padrão) pula a comparação de β da Seção 5; as figuras da nossa rodada aparecem nas células de texto.
+   - `SAVE_FIGURES = False` (padrão) só mostra as figuras, sem gravar PNG.
+   - `USE_GOOGLE_DRIVE = True` guarda tudo no Drive, para sobreviver ao reinício do ambiente.
+
+   O EMNIST é baixado automaticamente, com um espelho no GitHub caso o NIST esteja fora do ar.
 3. No final do notebook há dois widgets para digitar um caractere e gerar amostras: um usa o CVAE + flow, o outro usa o flow com CFG e um controle deslizante para *w*.
 
 Localmente: `pip install -r requirements.txt` e abra `notebooks/final_task_refactored.ipynb` no Jupyter.
@@ -83,9 +89,10 @@ Localmente: `pip install -r requirements.txt` e abra `notebooks/final_task_refac
 
 ```text
 notebooks/final_task_refactored.ipynb   # ENTREGA: notebook completo (dados, VAE, CVAE, Flow, CFG, widgets)
-results/base_vae/            # VAE de referência: pesos, latentes, métricas e figuras
-results/cfg_flow/            # flow condicional + CFG: pesos, métricas e figuras
-tools/cfg_cells.py           # código da seção de CFG (fonte das células do notebook)
+notebooks/*.safetensors      # checkpoints finais (VAE, CVAE, Flow, CFG) carregados com TRAIN_* = False
+results/base_vae/            # VAE de 20 épocas (primeira versão, .pt): pesos, latentes, métricas e figuras
+results/cfg_flow/            # CFG treinado sobre esse VAE (.pt): pesos, métricas e figuras
+tools/cfg_cells.py           # código da seção de CFG (cópia das células da Seção 9 do notebook)
 tools/add_cfg_section.py     # insere/atualiza a Seção 9 no notebook
 slides/                      # apresentação em PDF
 docs/enunciado.md            # resumo técnico do enunciado (equações, regras de entrega)
