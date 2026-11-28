@@ -44,8 +44,8 @@ The decoder is the mirror: a linear layer back to 128 by 7 by 7, two transposed 
 Every hidden block uses BatchNorm and SiLU. The log sigma is clamped for numerical stability.
 
 ### Slide 7 — VAE training (≈ 45 s)
-We trained the VAE for 200 epochs with AdamW, learning rate 10 to the minus 3, cosine annealing and batches of 256 images. We keep the checkpoint with the lowest test loss, at **epoch 180**.
-The final test loss is 10.69: a reconstruction error of 5.03 plus 0.25 times a KL of 22.65. In the curves you can see that the reconstruction keeps falling, while the KL term settles at about 22.6 nats.
+We trained the VAE for 200 epochs with AdamW, learning rate 10 to the minus 3, cosine annealing and batches of 256 images. We keep the checkpoint with the lowest test loss, at **epoch 193**.
+The final test loss is 10.67: a reconstruction error of 5.00 plus 0.25 times a KL of 22.67. In the curves you can see that the reconstruction keeps falling, while the KL term settles at about 22.6 nats.
 
 **Hand-off:** "So the VAE is trained. João Paulo will now show what it can and cannot do, and how the Flow fixes it."
 
@@ -54,7 +54,7 @@ The final test loss is 10.69: a reconstruction error of 5.03 plus 0.25 times a K
 ## Part 2 — João Paulo (slides 8–13)
 
 ### Slide 8 — VAE results (≈ 50 s)
-Thank you, Guilherme. On the left, the top row is the original and the bottom row is the reconstruction: they are almost identical. The reconstruction error on test is **5.03**, about 0.013 per pixel, all **16 of 16** latent dimensions are in use, and the average sigma is 0.27, so the posteriors are narrow.
+Thank you, Guilherme. On the left, the top row is the original and the bottom row is the reconstruction: they are almost identical. The reconstruction error on test is **5.00**, about 0.013 per pixel, all **16 of 16** latent dimensions are in use, and the average sigma is 0.27, so the posteriors are narrow.
 But on the right, we sample z directly from N(0, I) and decode it: many characters are blurry or mixed. As the notes say in Part 5, VAEs were not designed to generate directly; they shine as a dimensionality-reduction tool. That is exactly how we use it.
 
 ### Slide 9 — Latent space (≈ 50 s)
@@ -74,7 +74,7 @@ Classifier-Free Guidance combines them: the unconditional velocity plus w times 
 
 ### Slide 12 — Training the Flow (≈ 45 s)
 We trained Φ for 100 epochs on the standardized VAE latents. With probability **0.15**, the label is replaced by the empty label; this is how the network also learns the unconditional field. We use AdamW, cosine annealing, gradient clipping, and an EMA copy of the weights for sampling.
-The model has 0.97 million parameters and trained in **201 seconds** on a T4. The final flow-matching MSE is 1.20 on test and 1.19 on train, so there is almost no overfitting.
+The model has 0.97 million parameters and trained in **201 seconds** on a T4. The final flow-matching MSE is 1.21 on test and 1.19 on train, so there is almost no overfitting.
 
 ### Slide 13 — Flow vs. VAE alone (≈ 50 s)
 Here is the main comparison. Both grids start from exactly the same noise z(0). On the left, the VAE alone decodes z(0) directly. On the right, the Flow first moves z(0) to z(1), and then we decode it.
