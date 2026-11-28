@@ -94,7 +94,7 @@ results/base_vae/            # VAE de 20 épocas (primeira versão, .pt): pesos,
 results/cfg_flow/            # CFG treinado sobre esse VAE (.pt): pesos, métricas e figuras
 tools/cfg_cells.py           # código da seção de CFG (cópia das células da Seção 9 do notebook)
 tools/add_cfg_section.py     # insere/atualiza a Seção 9 no notebook
-slides/                      # apresentação em PDF
+slides/                      # apresentação em PDF (30 páginas: 20 do deck + 10 de apêndice) e roteiro de fala em inglês (speaker_script)
 docs/enunciado.md            # resumo técnico do enunciado (equações, regras de entrega)
 docs/plano_de_ensino.md      # plano de ensino da disciplina
 legacy/                      # primeira versão em scripts (src/, train_vae.py), já não é necessária
@@ -119,5 +119,5 @@ CHANGELOG.md                 # quem fez o quê e quando
 - [x] Flow Φ(z, t) + samplers Euler e Heun
 - [x] **Bônus:** Φ(z, t, c) + Classifier-Free Guidance
 - [x] Rodar *Executar tudo* no Colab com GPU e salvar o notebook com as saídas
-- [x] Slides em PDF (15 min): [`slides/`](slides/)
+- [x] Slides em PDF (15 min): [`slides/`](slides/); roteiro de fala com 6 slides por pessoa: [`slides/speaker_script.pdf`](slides/speaker_script.pdf)
 - [ ] Enviar o e-mail até 30/11 às 23:59
